@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Living ASCII Photo</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#020204',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #020204;
+            color: #f4f4f5;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+
+        .glass {
+            background: rgba(12, 12, 16, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .glass-strong {
+            background: rgba(7, 7, 10, 0.92);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        /* Custom Range Slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 5px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.14);
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            transition: transform 0.12s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:active {
+            transform: scale(1.22);
+            background: #e4e4e7;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: none;
+            background: #ffffff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+        }
+
+        .canvas-stage {
+            background-color: #000000;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 22px 22px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-white/20 selection:text-white">
+
+    <!-- Minimal Sleek Header -->
+    <header class="sticky top-0 z-30 glass-strong border-b border-white/10 px-3 sm:px-5 py-2.5">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+            <!-- Brand Title with Glowing Accent Dot -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 shrink-0 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399] animate-pulse"></span>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-sm sm:text-base font-semibold tracking-tight text-white truncate leading-none">
+                        Living ASCII Photo
+                    </h1>
+                    <p class="text-[10px] sm:text-[11px] text-zinc-400 font-mono mt-0.5 truncate" id="sourceLabel">
+                        Demo Portrait • Photo-only live motion
+                    </p>
+                </div>
+            </div>
+
+            <!-- Primary Header Buttons -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button id="demoBtn" class="px-2.5 sm:px-3 py-1.5 rounded-lg glass hover:bg-white/10 active:scale-95 transition text-xs font-medium text-zinc-200 cursor-pointer">
+                    Demo Portrait
+                </button>
+                <label class="px-3 sm:px-3.5 py-1.5 rounded-lg bg-white text-black hover:bg-zinc-200 active:scale-95 transition text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-[0_0_16px_rgba(255,255,255,0.14)]">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                    <span>Upload Photo</span>
+                    <input type="file" id="imageInput" accept="image/*" class="hidden">
+                </label>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5 items-start">
+
+        <!-- Centered Canvas Area -->
+        <section class="lg:col-span-8 flex flex-col gap-2.5">
+            <!-- Canvas Stage -->
+            <div id="canvasContainer" class="relative rounded-2xl overflow-hidden border border-white/12 canvas-stage shadow-2xl flex items-center justify-center min-h-[340px] sm:min-h-[480px] lg:min-h-[580px] p-2 touch-none select-none cursor-crosshair">
+                <canvas id="asciiCanvas" class="max-w-full max-h-[72vh] object-contain rounded-lg"></canvas>
+
+                <!-- Subtle Interaction Hint -->
+                <div class="absolute bottom-3 left-1/2 -translate-x-1/2 pointer-events-none px-3 py-1 rounded-full bg-black/65 backdrop-blur border border-white/10 text-[10px] font-mono text-zinc-400 whitespace-nowrap">
+                    Move cursor or drag finger to sway dots
+                </div>
+            </div>
+
+            <!-- Motion Presets (Pills/Chips) -->
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+                <span class="text-[10px] font-mono uppercase tracking-wider text-zinc-500 mr-1 shrink-0">Motion:</span>
+                <button data-preset="gentle" class="preset-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer bg-white text-black border-white">
+                    Gentle Live
+                </button>
+                <button data-preset="wind" class="preset-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer glass text-zinc-300 border-white/10 hover:bg-white/10">
+                    Wind Sway
+                </button>
+                <button data-preset="pulse" class="preset-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer glass text-zinc-300 border-white/10 hover:bg-white/10">
+                    Pulse
+                </button>
+                <button data-preset="ripple" class="preset-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer glass text-zinc-300 border-white/10 hover:bg-white/10">
+                    Water Ripple
+                </button>
+                <button data-preset="static" class="preset-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer glass text-zinc-300 border-white/10 hover:bg-white/10">
+                    Static
+                </button>
+            </div>
+
+            <!-- Export Actions (Photo / Text ONLY) -->
+            <div class="grid grid-cols-2 gap-2.5">
+                <button id="savePngBtn" class="px-4 py-2.5 rounded-xl bg-white text-black hover:bg-zinc-200 active:scale-[0.98] transition text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    <span>Save PNG</span>
+                </button>
+                <button id="copyTextBtn" class="px-4 py-2.5 rounded-xl glass hover:bg-white/10 active:scale-[0.98] transition text-xs sm:text-sm font-semibold text-zinc-100 flex items-center justify-center gap-2 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                    </svg>
+                    <span>Copy ASCII Text</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Compact Glassmorphism Controls Panel -->
+        <aside class="lg:col-span-4 flex flex-col gap-2.5">
+            <!-- Mobile Collapsible Toggle -->
+            <button id="drawerToggle" class="lg:hidden w-full glass rounded-xl px-4 py-2.5 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-zinc-300 cursor-pointer">
+                <span>Controls & Style</span>
+                <span id="drawerChevron" class="transition-transform duration-200">▼</span>
+            </button>
+
+            <div id="controlsPanel" class="glass rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+
+                <!-- 1. Style Selector -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Style</label>
+                        <span class="text-[10px] font-mono text-zinc-500" id="gridInfo">-- × --</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button data-style="dots" class="style-btn px-2.5 py-2 rounded-xl text-xs font-medium border transition cursor-pointer bg-white text-black border-white">
+                            Dots ●•
+                        </button>
+                        <button data-style="classic" class="style-btn px-2.5 py-2 rounded-xl text-xs font-medium border transition cursor-pointer glass text-zinc-300 border-white/10 hover:bg-white/10">
+                            Classic ASCII
+                        </button>
+                        <button data-style="binary" class="style-btn px-2.5 py-2 rounded-xl text-xs font-medium border transition cursor-pointer glass text-zinc-300 border-white/10 hover:bg-white/10">
+                            Binary 01
+                        </button>
+                        <button data-style="blocks" class="style-btn px-2.5 py-2 rounded-xl text-xs font-medium border transition cursor-pointer glass text-zinc-300 border-white/10 hover:bg-white/10">
+                            Blocks █▓▒░
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Color Themes -->
+                <div class="pt-3 border-t border-white/10">
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-2">Color Theme</label>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button data-theme="white" class="theme-btn px-2.5 py-2 rounded-xl text-xs font-medium border transition flex items-center gap-2 cursor-pointer bg-white/15 text-white border-white/35">
+                            <span class="w-2.5 h-2.5 rounded-full bg-white shadow-[0_0_8px_#fff]"></span>
+                            Classic White
+                        </button>
+                        <button data-theme="matrix" class="theme-btn px-2.5 py-2 rounded-xl text-xs font-medium border transition flex items-center gap-2 cursor-pointer glass text-zinc-300 border-white/10 hover:bg-white/10">
+                            <span class="w-2.5 h-2.5 rounded-full bg-[#00ff66] shadow-[0_0_8px_#00ff66]"></span>
+                            Matrix Green
+                        </button>
+                        <button data-theme="cyan" class="theme-btn px-2.5 py-2 rounded-xl text-xs font-medium border transition flex items-center gap-2 cursor-pointer glass text-zinc-300 border-white/10 hover:bg-white/10">
+                            <span class="w-2.5 h-2.5 rounded-full bg-[#00f0ff] shadow-[0_0_8px_#00f0ff]"></span>
+                            Cyan Glow
+                        </button>
+                        <button data-theme="amber" class="theme-btn px-2.5 py-2 rounded-xl text-xs font-medium border transition flex items-center gap-2 cursor-pointer glass text-zinc-300 border-white/10 hover:bg-white/10">
+                            <span class="w-2.5 h-2.5 rounded-full bg-[#ffb000] shadow-[0_0_8px_#ffb000]"></span>
+                            Amber CRT
+                        </button>
+                        <button data-theme="original" class="theme-btn col-span-2 px-2.5 py-2 rounded-xl text-xs font-medium border transition flex items-center justify-center gap-2 cursor-pointer glass text-zinc-300 border-white/10 hover:bg-white/10">
+                            <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-pink-500 via-yellow-400 to-cyan-400"></span>
+                            Original Color
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3. Sliders -->
+                <div class="flex flex-col gap-3 pt-3 border-t border-white/10">
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-zinc-300">Density (Resolution)</span>
+                            <span id="valResolution" class="font-mono text-zinc-200">68</span>
+                        </div>
+                        <input type="range" id="resolutionSlider" min="32" max="130" value="68" step="2">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-zinc-300">Motion Strength</span>
+                            <span id="valStrength" class="font-mono text-zinc-200">0.45</span>
+                        </div>
+                        <input type="range" id="strengthSlider" min="0" max="1.5" value="0.45" step="0.05">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-zinc-300">Contrast</span>
+                            <span id="valContrast" class="font-mono text-zinc-200">1.35</span>
+                        </div>
+                        <input type="range" id="contrastSlider" min="0.5" max="2.8" value="1.35" step="0.05">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-zinc-300">Brightness</span>
+                            <span id="valBrightness" class="font-mono text-zinc-200">0</span>
+                        </div>
+                        <input type="range" id="brightnessSlider" min="-90" max="90" value="0" step="2">
+                    </div>
+                </div>
+
+                <!-- 4. Invert Brightness Toggle -->
+                <div class="flex items-center justify-between pt-3 border-t border-white/10">
+                    <div>
+                        <span class="text-xs font-medium text-zinc-200 block">Invert Brightness</span>
+                        <span class="text-[10px] text-zinc-500">Swap dark &amp; bright dots</span>
+                    </div>
+                    <button id="invertToggle" role="switch" aria-checked="false" class="w-11 h-6 rounded-full bg-white/15 border border-white/20 p-0.5 transition-colors duration-200 relative cursor-pointer">
+                        <span id="invertKnob" class="block w-[18px] h-[18px] rounded-full bg-zinc-400 transition-transform duration-200 translate-x-0"></span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Offscreen Canvases -->
+    <canvas id="sampleCanvas" class="hidden"></canvas>
+    <canvas id="demoPortraitCanvas" width="320" height="400" class="hidden"></canvas>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full glass-strong border border-white/20 text-xs font-medium text-white shadow-xl opacity-0 pointer-events-none transition-all duration-300 translate-y-2">
+        <span id="toastMessage">Ready</span>
+    </div>
+
+    <script>
+        /**
+         * Living ASCII Photo
+         * 100% client-side, photo-only HTML5 Canvas ASCII/Dot Art studio
+         * with gentle living motion (breathing, soft wave, shimmer, and spring-physics touch sway).
+         */
+        const state = {
+            style: 'dots',          // 'dots' | 'classic' | 'binary' | 'blocks'
+            theme: 'white',         // 'white' | 'matrix' | 'cyan' | 'amber' | 'original'
+            columns: 68,
+            strength: 0.45,
+            speed: 0.90,
+            contrast: 1.35,
+            brightness: 0,
+            invert: false,
+            motions: {
+                breathe: true,
+                wave: true,
+                sway: true,
+                shimmer: true
+            },
+            // Cached image pixels (resampled only when photo/density/style changes)
+            cachedCols: 0,
+            cachedRows: 0,
+            cachedPixels: null,
+            sourceImage: null,
+            usingDemo: true,
+            // Smooth spring physics pointer for Cursor / Touch Sway
+            pointer: {
+                active: false,
+                targetX: -999,
+                targetY: -999,
+                x: -999,
+                y: -999
+            },
+            time: 0,
+            lastNow: performance.now()
+        };
+
+        const CHAR_SETS = {
+            dots: '   ∙•●',
+            classic: ' .:-=+*#%@',
+            binary: ' 01',
+            blocks: ' ░▒▓█'
+        };
+
+        const PRESETS = {
+            gentle: { strength: 0.45, speed: 0.90, motions: { breathe: true,  wave: true,  sway: true,  shimmer: true } },
+            wind:   { strength: 0.85, speed: 1.15, motions: { breathe: true,  wave: true,  sway: true,  shimmer: false } },
+            pulse:  { strength: 0.70, speed: 1.35, motions: { breathe: true,  wave: false, sway: true,  shimmer: true } },
+            ripple: { strength: 0.95, speed: 1.10, motions: { breathe: false, wave: true,  sway: true,  shimmer: true } },
+            static: { strength: 0.00, speed: 0.00, motions: { breathe: false, wave: false, sway: false, shimmer: false } }
+        };
+
+        // DOM Elements
+        const asciiCanvas = document.getElementById('asciiCanvas');
+        const asciiCtx = asciiCanvas.getContext('2d');
+        const canvasContainer = document.getElementById('canvasContainer');
+        const sampleCanvas = document.getElementById('sampleCanvas');
+        const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+        const demoPortraitCanvas = document.getElementById('demoPortraitCanvas');
+        const portraitCtx = demoPortraitCanvas.getContext('2d');
+
+        const imageInput = document.getElementById('imageInput');
+        const demoBtn = document.getElementById('demoBtn');
+        const sourceLabel = document.getElementById('sourceLabel');
+        const gridInfo = document.getElementById('gridInfo');
+
+        const savePngBtn = document.getElementById('savePngBtn');
+        const copyTextBtn = document.getElementById('copyTextBtn');
+
+        const resolutionSlider = document.getElementById('resolutionSlider');
+        const strengthSlider = document.getElementById('strengthSlider');
+        const contrastSlider = document.getElementById('contrastSlider');
+        const brightnessSlider = document.getElementById('brightnessSlider');
+        const invertToggle = document.getElementById('invertToggle');
+        const invertKnob = document.getElementById('invertKnob');
+
+        const drawerToggle = document.getElementById('drawerToggle');
+        const controlsPanel = document.getElementById('controlsPanel');
+        const drawerChevron = document.getElementById('drawerChevron');
+
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+        let toastTimer = null;
+
+        function showToast(msg) {
+            toastMessage.textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-2');
+            }, 2200);
+        }
+
+        /**
+         * Draw a dramatic high-contrast studio portrait silhouette on the offscreen canvas
+         * so the app looks striking immediately upon opening.
+         */
+        function generateDemoPortrait() {
+            const w = demoPortraitCanvas.width;
+            const h = demoPortraitCanvas.height;
+
+            portraitCtx.fillStyle = '#000000';
+            portraitCtx.fillRect(0, 0, w, h);
+
+            // Soft rim backlight
+            const rim = portraitCtx.createRadialGradient(w * 0.52, h * 0.36, 18, w * 0.52, h * 0.40, 175);
+            rim.addColorStop(0, 'rgba(255,255,255,0.5)');
+            rim.addColorStop(0.55, 'rgba(180,180,190,0.12)');
+            rim.addColorStop(1, 'rgba(0,0,0,0)');
+            portraitCtx.fillStyle = rim;
+            portraitCtx.fillRect(0, 0, w, h);
+
+            // Shoulders & torso
+            const torsoGrad = portraitCtx.createLinearGradient(w * 0.2, h * 0.65, w * 0.85, h);
+            torsoGrad.addColorStop(0, '#e4e4e7');
+            torsoGrad.addColorStop(0.45, '#52525b');
+            torsoGrad.addColorStop(1, '#111113');
+            portraitCtx.fillStyle = torsoGrad;
+            portraitCtx.beginPath();
+            portraitCtx.ellipse(w * 0.5, h * 0.96, 128, 118, 0, Math.PI, 0, false);
+            portraitCtx.lineTo(w * 0.95, h);
+            portraitCtx.lineTo(w * 0.05, h);
+            portraitCtx.closePath();
+            portraitCtx.fill();
+
+            // Neck
+            const neckGrad = portraitCtx.createLinearGradient(w * 0.38, 0, w * 0.62, 0);
+            neckGrad.addColorStop(0, '#d4d4d8');
+            neckGrad.addColorStop(0.55, '#71717a');
+            neckGrad.addColorStop(1, '#18181b');
+            portraitCtx.fillStyle = neckGrad;
+            portraitCtx.fillRect(w * 0.42, h * 0.52, w * 0.16, h * 0.22);
+
+            // Head shape with high-contrast side lighting
+            const headGrad = portraitCtx.createRadialGradient(w * 0.42, h * 0.31, 14, w * 0.52, h * 0.38, 108);
+            headGrad.addColorStop(0, '#ffffff');
+            headGrad.addColorStop(0.45, '#a1a1aa');
+            headGrad.addColorStop(0.82, '#27272a');
+            headGrad.addColorStop(1, '#09090b');
+            portraitCtx.fillStyle = headGrad;
+            portraitCtx.beginPath();
+            portraitCtx.ellipse(w * 0.5, h * 0.36, 70, 88, 0, 0, Math.PI * 2);
+            portraitCtx.fill();
+
+            // Hair crown shadow
+            portraitCtx.fillStyle = 'rgba(15, 15, 18, 0.92)';
+            portraitCtx.beginPath();
+            portraitCtx.ellipse(w * 0.51, h * 0.24, 72, 46, -0.08, Math.PI, Math.PI * 2);
+            portraitCtx.fill();
+
+            // Eye sockets
+            portraitCtx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+            portraitCtx.beginPath();
+            portraitCtx.ellipse(w * 0.41, h * 0.36, 13, 6.5, 0, 0, Math.PI * 2);
+            portraitCtx.ellipse(w * 0.58, h * 0.36, 13, 6.5, 0, 0, Math.PI * 2);
+            portraitCtx.fill();
+
+            // Nose bridge highlight
+            portraitCtx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            portraitCtx.beginPath();
+            portraitCtx.ellipse(w * 0.49, h * 0.39, 4.5, 18, 0.05, 0, Math.PI * 2);
+            portraitCtx.fill();
+
+            // Lips contour
+            portraitCtx.fillStyle = 'rgba(20, 20, 24, 0.65)';
+            portraitCtx.beginPath();
+            portraitCtx.ellipse(w * 0.5, h * 0.495, 16, 4.5, 0, 0, Math.PI * 2);
+            portraitCtx.fill();
+
+            // Jaw rim light
+            portraitCtx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+            portraitCtx.lineWidth = 3;
+            portraitCtx.beginPath();
+            portraitCtx.arc(w * 0.5, h * 0.36, 69, 0.65 * Math.PI, 1.05 * Math.PI);
+            portraitCtx.stroke();
+        }
+
+        /**
+         * Cache pixels from the current photo or demo portrait
+         */
+        function refreshPixelCache() {
+            const source = state.usingDemo ? demoPortraitCanvas : state.sourceImage;
+            if (!source) return;
+
+            const srcW = source.naturalWidth || source.width;
+            const srcH = source.naturalHeight || source.height;
+            if (!srcW || !srcH) return;
+
+            const cols = state.columns;
+            const charAspect = state.style === 'dots' ? 0.96 : 0.56;
+            const imgAspect = srcH / srcW;
+            const rows = Math.max(16, Math.min(130, Math.round(cols * imgAspect * charAspect)));
+
+            sampleCanvas.width = cols;
+            sampleCanvas.height = rows;
+            sampleCtx.drawImage(source, 0, 0, cols, rows);
+
+            state.cachedCols = cols;
+            state.cachedRows = rows;
+            state.cachedPixels = sampleCtx.getImageData(0, 0, cols, rows).data;
+            gridInfo.textContent = `${cols} × ${rows}`;
+        }
+
+        // Deterministic hash for subtle shimmer twinkling
+        function hash(x, y) {
+            const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+            return s - Math.floor(s);
+        }
+
+        /**
+         * Render one frame of the Living ASCII Photo with organic motion
+         */
+        function renderFrame() {
+            if (!state.cachedPixels) return;
+
+            const cols = state.cachedCols;
+            const rows = state.cachedRows;
+            const data = state.cachedPixels;
+
+            const isDots = state.style === 'dots';
+            const cellSize = cols > 95 ? 9 : cols > 75 ? 11 : 13;
+            const cellW = isDots ? cellSize : Math.round(cellSize * 0.62);
+            const cellH = cellSize;
+
+            const targetW = cols * cellW;
+            const targetH = rows * cellH;
+            if (asciiCanvas.width !== targetW || asciiCanvas.height !== targetH) {
+                asciiCanvas.width = targetW;
+                asciiCanvas.height = targetH;
+            }
+
+            // Pure black background
+            asciiCtx.fillStyle = '#000000';
+            asciiCtx.fillRect(0, 0, targetW, targetH);
+
+            asciiCtx.font = `600 ${cellSize}px "JetBrains Mono", monospace`;
+            asciiCtx.textAlign = 'center';
+            asciiCtx.textBaseline = 'middle';
+
+            // Subtle theme glow
+            if (state.theme === 'cyan') {
+                asciiCtx.shadowColor = 'rgba(0, 240, 255, 0.5)';
+                asciiCtx.shadowBlur = 4;
+            } else if (state.theme === 'matrix') {
+                asciiCtx.shadowColor = 'rgba(0, 255, 102, 0.5)';
+                asciiCtx.shadowBlur = 4;
+            } else if (state.theme === 'amber') {
+                asciiCtx.shadowColor = 'rgba(255, 176, 0, 0.45)';
+                asciiCtx.shadowBlur = 4;
+            } else {
+                asciiCtx.shadowColor = 'rgba(255, 255, 255, 0.2)';
+                asciiCtx.shadowBlur = 2;
+            }
+
+            const charset = CHAR_SETS[state.style] || CHAR_SETS.dots;
+            const t = state.time;
+            const amp = state.strength;
+            const cx = targetW / 2;
+            const cy = targetH / 2;
+
+            // Breathing / Float transform
+            const breatheY = (state.motions.breathe && amp > 0) ? Math.sin(t * 1.35) * (cellH * 0.45 * amp) : 0;
+            const breatheScale = (state.motions.breathe && amp > 0) ? 1 + Math.sin(t * 1.35 - 0.5) * (0.022 * amp) : 1;
+
+            const swayEnabled = state.motions.sway && state.pointer.active && amp > 0;
+            const px = state.pointer.x;
+            const py = state.pointer.y;
+            const swayRadius = Math.max(targetW, targetH) * 0.24;
+
+            asciiCtx.save();
+            asciiCtx.translate(cx, cy + breatheY);
+            asciiCtx.scale(breatheScale, breatheScale);
+            asciiCtx.translate(-cx, -cy);
+
+            for (let y = 0; y < rows; y++) {
+                const waveX = (state.motions.wave && amp > 0)
+                    ? Math.sin(t * 1.9 + y * 0.22) * (cellW * 0.48 * amp)
+                    : 0;
+
+                for (let x = 0; x < cols; x++) {
+                    const idx = (y * cols + x) * 4;
+                    const r = data[idx];
+                    const g = data[idx + 1];
+                    const b = data[idx + 2];
+
+                    let lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                    lum = ((lum - 128) * state.contrast) + 128 + state.brightness;
+                    lum = Math.max(0, Math.min(255, lum));
+                    if (state.invert) lum = 255 - lum;
+
+                    let norm = lum / 255;
+
+                    // Subtle Shimmer
+                    if (state.motions.shimmer && amp > 0 && norm > 0.08) {
+                        const seed = hash(x, y);
+                        const twinkle = Math.sin(t * (2.2 + seed * 2.0) + seed * 15.0);
+                        norm = Math.max(0, Math.min(1, norm + twinkle * 0.07 * amp));
+                    }
+
+                    if (norm < 0.04) continue;
+
+                    const charIdx = Math.min(charset.length - 1, Math.floor(norm * charset.length));
+                    const ch = charset[charIdx];
+
+                    const baseX = x * cellW + cellW / 2;
+                    const baseY = y * cellH + cellH / 2;
+                    const waveY = (state.motions.wave && amp > 0)
+                        ? Math.cos(t * 1.6 + x * 0.18 + y * 0.08) * (cellH * 0.22 * amp)
+                        : 0;
+
+                    let drawX = baseX + waveX;
+                    let drawY = baseY + waveY;
+
+                    // Spring-physics Cursor / Touch Sway
+                    if (swayEnabled) {
+                        const dx = drawX - px;
+                        const dy = drawY - py;
+                        const distSq = dx * dx + dy * dy;
+                        if (distSq < swayRadius * swayRadius && distSq > 1) {
+                            const dist = Math.sqrt(distSq);
+                            const falloff = 1 - dist / swayRadius;
+                            const push = falloff * falloff * cellSize * 2.1 * Math.max(0.4, amp);
+                            drawX += (dx / dist) * push;
+                            drawY += (dy / dist) * push;
+                        }
+                    }
+
+                    // Color Theme
+                    if (state.theme === 'white') {
+                        const alpha = Math.max(0.14, norm);
+                        asciiCtx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+                    } else if (state.theme === 'matrix') {
+                        asciiCtx.fillStyle = `rgb(0, ${Math.floor(135 + norm * 120)}, ${Math.floor(norm * 100)})`;
+                    } else if (state.theme === 'cyan') {
+                        asciiCtx.fillStyle = `rgb(0, ${Math.floor(155 + norm * 100)}, 255)`;
+                    } else if (state.theme === 'amber') {
+                        asciiCtx.fillStyle = `rgb(255, ${Math.floor(110 + norm * 110)}, ${Math.floor(norm * 45)})`;
+                    } else {
+                        asciiCtx.fillStyle = `rgb(${Math.min(255, r + 24)}, ${Math.min(255, g + 24)}, ${Math.min(255, b + 24)})`;
+                    }
+
+                    if (isDots) {
+                        const radius = norm * cellSize * 0.44;
+                        if (radius > 0.75) {
+                            asciiCtx.beginPath();
+                            asciiCtx.arc(drawX, drawY, radius, 0, Math.PI * 2);
+                            asciiCtx.fill();
+                        }
+                    } else {
+                        asciiCtx.fillText(ch, drawX, drawY);
+                    }
+                }
+            }
+
+            asciiCtx.restore();
+        }
+
+        // Smooth 60fps animation loop
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const dt = Math.min(0.05, (now - state.lastNow) * 0.001);
+            state.lastNow = now;
+            state.time += dt * state.speed;
+
+            const spring = 0.14;
+            state.pointer.x += (state.pointer.targetX - state.pointer.x) * spring;
+            state.pointer.y += (state.pointer.targetY - state.pointer.y) * spring;
+
+            renderFrame();
+        }
+
+        // Pointer coordinate mapping
+        function updatePointer(clientX, clientY) {
+            const rect = asciiCanvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            state.pointer.targetX = (clientX - rect.left) * (asciiCanvas.width / rect.width);
+            state.pointer.targetY = (clientY - rect.top) * (asciiCanvas.height / rect.height);
+            if (!state.pointer.active) {
+                state.pointer.x = state.pointer.targetX;
+                state.pointer.y = state.pointer.targetY;
+            }
+            state.pointer.active = true;
+        }
+
+        canvasContainer.addEventListener('mousemove', (e) => updatePointer(e.clientX, e.clientY));
+        canvasContainer.addEventListener('mouseleave', () => { state.pointer.active = false; });
+        canvasContainer.addEventListener('touchstart', (e) => {
+            if (e.touches[0]) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        canvasContainer.addEventListener('touchmove', (e) => {
+            if (e.touches[0]) updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        canvasContainer.addEventListener('touchend', () => { state.pointer.active = false; });
+
+        // Upload Photo
+        imageInput.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    state.sourceImage = img;
+                    state.usingDemo = false;
+                    sourceLabel.textContent = `${file.name} • Living Photo`;
+                    refreshPixelCache();
+                    showToast('Photo loaded!');
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // Demo Portrait Button
+        demoBtn.addEventListener('click', () => {
+            state.usingDemo = true;
+            sourceLabel.textContent = 'Demo Portrait • Photo-only live motion';
+            refreshPixelCache();
+            showToast('Demo Portrait restored');
+        });
+
+        // Motion Presets
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.preset-btn').forEach(b => {
+                    b.classList.remove('bg-white', 'text-black', 'border-white');
+                    b.classList.add('glass', 'text-zinc-300', 'border-white/10');
+                });
+                btn.classList.remove('glass', 'text-zinc-300', 'border-white/10');
+                btn.classList.add('bg-white', 'text-black', 'border-white');
+
+                const p = PRESETS[btn.dataset.preset];
+                if (p) {
+                    state.strength = p.strength;
+                    state.speed = p.speed;
+                    state.motions = { ...p.motions };
+                    strengthSlider.value = p.strength;
+                    document.getElementById('valStrength').textContent = p.strength.toFixed(2);
+                }
+            });
+        });
+
+        // Style Selector
+        document.querySelectorAll('.style-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.style-btn').forEach(b => {
+                    b.classList.remove('bg-white', 'text-black', 'border-white');
+                    b.classList.add('glass', 'text-zinc-300', 'border-white/10');
+                });
+                btn.classList.remove('glass', 'text-zinc-300', 'border-white/10');
+                btn.classList.add('bg-white', 'text-black', 'border-white');
+                state.style = btn.dataset.style;
+                refreshPixelCache();
+            });
+        });
+
+        // Color Theme Selector
+        document.querySelectorAll('.theme-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.theme-btn').forEach(b => {
+                    b.classList.remove('bg-white/15', 'text-white', 'border-white/35');
+                    b.classList.add('glass', 'text-zinc-300', 'border-white/10');
+                });
+                btn.classList.remove('glass', 'text-zinc-300', 'border-white/10');
+                btn.classList.add('bg-white/15', 'text-white', 'border-white/35');
+                state.theme = btn.dataset.theme;
+            });
+        });
+
+        // Sliders
+        resolutionSlider.addEventListener('input', (e) => {
+            state.columns = parseInt(e.target.value, 10);
+            document.getElementById('valResolution').textContent = state.columns;
+            refreshPixelCache();
+        });
+        strengthSlider.addEventListener('input', (e) => {
+            state.strength = parseFloat(e.target.value);
+            document.getElementById('valStrength').textContent = state.strength.toFixed(2);
+        });
+        contrastSlider.addEventListener('input', (e) => {
+            state.contrast = parseFloat(e.target.value);
+            document.getElementById('valContrast').textContent = state.contrast.toFixed(2);
+        });
+        brightnessSlider.addEventListener('input', (e) => {
+            state.brightness = parseInt(e.target.value, 10);
+            document.getElementById('valBrightness').textContent = state.brightness;
+        });
+
+        // Invert Brightness Toggle
+        invertToggle.addEventListener('click', () => {
+            state.invert = !state.invert;
+            invertToggle.setAttribute('aria-checked', state.invert);
+            if (state.invert) {
+                invertToggle.classList.remove('bg-white/15', 'border-white/20');
+                invertToggle.classList.add('bg-white/35', 'border-white/60');
+                invertKnob.classList.remove('translate-x-0', 'bg-zinc-400');
+                invertKnob.classList.add('translate-x-5', 'bg-white');
+            } else {
+                invertToggle.classList.add('bg-white/15', 'border-white/20');
+                invertToggle.classList.remove('bg-white/35', 'border-white/60');
+                invertKnob.classList.add('translate-x-0', 'bg-zinc-400');
+                invertKnob.classList.remove('translate-x-5', 'bg-white');
+            }
+        });
+
+        // Mobile Drawer Toggle
+        drawerToggle.addEventListener('click', () => {
+            const hidden = controlsPanel.classList.toggle('hidden');
+            drawerChevron.style.transform = hidden ? 'rotate(-90deg)' : 'rotate(0deg)';
+        });
+
+        // Export 1: Save High-Res PNG Snapshot
+        savePngBtn.addEventListener('click', () => {
+            if (!asciiCanvas.width) return;
+            const link = document.createElement('a');
+            link.download = `living-ascii-photo-${Date.now()}.png`;
+            link.href = asciiCanvas.toDataURL('image/png', 1.0);
+            link.click();
+            showToast('PNG saved!');
+        });
+
+        // Export 2: Copy ASCII Text to Clipboard (iFrame-safe fallback)
+        copyTextBtn.addEventListener('click', () => {
+            if (!state.cachedPixels) return;
+            const cols = state.cachedCols;
+            const rows = state.cachedRows;
+            const data = state.cachedPixels;
+            const charset = CHAR_SETS[state.style] || CHAR_SETS.dots;
+            const lines = [];
+
+            for (let y = 0; y < rows; y++) {
+                let rowStr = '';
+                for (let x = 0; x < cols; x++) {
+                    const idx = (y * cols + x) * 4;
+                    let lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+                    lum = ((lum - 128) * state.contrast) + 128 + state.brightness;
+                    lum = Math.max(0, Math.min(255, lum));
+                    if (state.invert) lum = 255 - lum;
+                    const charIdx = Math.min(charset.length - 1, Math.floor((lum / 255) * charset.length));
+                    rowStr += charset[charIdx];
+                }
+                lines.push(rowStr);
+            }
+
+            const asciiText = lines.join('\n');
+            const textarea = document.createElement('textarea');
+            textarea.value = asciiText;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('ASCII text copied to clipboard!');
+            } catch (err) {
+                showToast('Could not copy text');
+            }
+            document.body.removeChild(textarea);
+        });
+
+        // Boot on load
+        window.addEventListener('load', () => {
+            generateDemoPortrait();
+            refreshPixelCache();
+            state.lastNow = performance.now();
+            requestAnimationFrame(animate);
+        });
+    </script>
+</body>
+</html>
